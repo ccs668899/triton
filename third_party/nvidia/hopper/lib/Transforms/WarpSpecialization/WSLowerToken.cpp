@@ -66,12 +66,23 @@ void processProducerCommitOp(OpBuilder &builder, ttnvws::ProducerCommitOp op,
   auto loc = op.getLoc();
   ttng::ArriveBarrierOp arriveOp;
 
-  if (loadType == ttnvws::TokenLoadType::TMALoadOp) {
-    // Get the count from the barriers: trace the local_alloc for the barrier
-    // then find the count from init_barrier
+  switch (loadType) {
+  case ttnvws::TokenLoadType::TMALoadOp:
+  case ttnvws::TokenLoadType::AsyncLoadOp:
+  case ttnvws::TokenLoadType::LocalStoreOp:
+    // bufferFullCount is set by lowerTokenOperations to match the load
+    // semantics: 1 for TMA (hardware-driven arrival), THREADS_PER_TASK for
+    // thread-driven arrivals (cp.async, local_store).
     arriveOp = ttng::ArriveBarrierOp::create(builder, loc, bufferFull, fullCnt);
-  } else {
-    llvm::report_fatal_error("unsupported load type for producer commit");
+    break;
+  case ttnvws::TokenLoadType::TmemLoadOp:
+    // TmemLoadOp is only emitted by WSCodePartition for sm_100+ consumers
+    // (TMEMLoadOp, TCGen5MMAOp). NVGPUWarpSpecialization runs only on
+    // sm_8X/sm_9X, so this branch is unreachable in practice.
+    llvm::report_fatal_error(
+        "TmemLoadOp not supported on Hopper warp specialization");
+  case ttnvws::TokenLoadType::None:
+    llvm::report_fatal_error("ProducerCommitOp with TokenLoadType::None");
   }
 
   assert(op.getOperation()->hasAttr("async_task_id"));

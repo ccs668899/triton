@@ -270,8 +270,6 @@ def exceeds_smem_capacity(num_stages, BLOCK_M, BLOCK_N, BLOCK_K, use_fp8):
 @pytest.mark.skipif(not is_hopper_or_blackwell(), reason="Requires Hopper or Blackwell")
 def test_warp_specialize_tma_matmul(M, N, K, BLOCK_SIZE_M, BLOCK_SIZE_N, BLOCK_SIZE_K, num_stages, num_warps, use_fp8,
                                     a_use_tma, b_use_tma):
-    if is_hopper() and not (a_use_tma and b_use_tma):
-        pytest.skip("Hopper warp specialization requires all TMA loads")
     if is_blackwell() and not a_use_tma and not b_use_tma:
         pytest.skip("Blackwell warp specialization requires at least one TMA load")
     if exceeds_smem_capacity(num_stages, BLOCK_SIZE_M, BLOCK_SIZE_N, BLOCK_SIZE_K, use_fp8=use_fp8):
